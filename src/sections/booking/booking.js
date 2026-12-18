@@ -121,26 +121,14 @@ async function initBookingWidget() {
     const summaryDate = document.getElementById('summary-date');
     const summaryTime = document.getElementById('summary-time');
 
-    // Helper para scroll suave customizado de luxo
-    const smoothScrollToElement = (element, duration = 900, offset = 0) => {
-        const targetPosition = element.getBoundingClientRect().top + window.scrollY - offset;
-        const startPosition = window.scrollY;
-        const distance = targetPosition - startPosition;
-        let startTime = null;
-
-        const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
-
-        const animation = (currentTime) => {
-            if (startTime === null) startTime = currentTime;
-            const timeElapsed = currentTime - startTime;
-            const run = easeOutCubic(Math.min(timeElapsed / duration, 1));
-            window.scrollTo(0, startPosition + distance * run);
-            if (timeElapsed < duration) {
-                requestAnimationFrame(animation);
-            }
-        };
-
-        requestAnimationFrame(animation);
+    // Helper para scroll suave nativo sem conflito com CSS scroll-behavior: smooth
+    const smoothScrollToElement = (element, _duration = 900, offset = 0) => {
+        if (!element) return;
+        const targetPosition = Math.max(0, element.getBoundingClientRect().top + window.scrollY - offset);
+        window.scrollTo({
+            top: targetPosition,
+            behavior: 'smooth'
+        });
     };
 
     const updateStepStyles = () => {

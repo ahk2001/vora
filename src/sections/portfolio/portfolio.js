@@ -26,11 +26,17 @@ function initPortfolioSlider() {
         }
     });
 
-    // Função para tratar a posição do arraste e toque
+    // Função para tratar a posição do arraste e toque (usando cache de rect para evitar reflow)
+    let cachedRect = null;
+    function refreshRect() {
+        cachedRect = sliderContainer.getBoundingClientRect();
+    }
+    window.addEventListener('resize', refreshRect, { passive: true });
+
     function handleMove(clientX) {
-        const rect = sliderContainer.getBoundingClientRect();
-        const positionX = clientX - rect.left;
-        let percent = (positionX / rect.width) * 100;
+        if (!cachedRect) refreshRect();
+        const positionX = clientX - cachedRect.left;
+        let percent = (positionX / (cachedRect.width || 1)) * 100;
         
         if (percent < 0) percent = 0;
         if (percent > 100) percent = 100;
@@ -45,6 +51,7 @@ function initPortfolioSlider() {
 
     // Eventos de toque diretos para iOS / Android
     sliderContainer.addEventListener('touchstart', (e) => {
+        refreshRect();
         if (e.touches && e.touches[0]) {
             handleMove(e.touches[0].clientX);
         }
@@ -63,6 +70,7 @@ function initPortfolioSlider() {
     let isDragging = false;
     
     sliderContainer.addEventListener('mousedown', (e) => {
+        refreshRect();
         isDragging = true;
         handleMove(e.clientX);
     });

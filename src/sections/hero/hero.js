@@ -10,18 +10,28 @@ document.addEventListener('DOMContentLoaded', () => {
  */
 function initHeaderScroll() {
     const header = document.querySelector('.main-header');
+    if (!header) return;
+    let isScrolled = null;
+    let ticking = false;
     
+    const update = () => {
+        const shouldBeScrolled = window.scrollY > 50;
+        if (shouldBeScrolled !== isScrolled) {
+            isScrolled = shouldBeScrolled;
+            header.classList.toggle('scrolled', shouldBeScrolled);
+        }
+        ticking = false;
+    };
+
     const handleScroll = () => {
-        if (window.scrollY > 50) {
-            header.classList.add('scrolled');
-        } else {
-            header.classList.remove('scrolled');
+        if (!ticking) {
+            ticking = true;
+            requestAnimationFrame(update);
         }
     };
     
-    // Dispara no carregamento inicial caso a página já inicie rolada
-    handleScroll();
-    window.addEventListener('scroll', handleScroll);
+    update();
+    window.addEventListener('scroll', handleScroll, { passive: true });
 }
 
 /**

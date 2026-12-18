@@ -1,4 +1,4 @@
-/* Compilado automaticamente em 18/12/2026, 12:28:36 */
+/* Compilado automaticamente em 18/12/2026, 12:32:18 */
 // js/i18n.js
 
 (function () {
@@ -699,18 +699,28 @@ document.addEventListener('DOMContentLoaded', () => {
  */
 function initHeaderScroll() {
     const header = document.querySelector('.main-header');
+    if (!header) return;
+    let isScrolled = null;
+    let ticking = false;
     
+    const update = () => {
+        const shouldBeScrolled = window.scrollY > 50;
+        if (shouldBeScrolled !== isScrolled) {
+            isScrolled = shouldBeScrolled;
+            header.classList.toggle('scrolled', shouldBeScrolled);
+        }
+        ticking = false;
+    };
+
     const handleScroll = () => {
-        if (window.scrollY > 50) {
-            header.classList.add('scrolled');
-        } else {
-            header.classList.remove('scrolled');
+        if (!ticking) {
+            ticking = true;
+            requestAnimationFrame(update);
         }
     };
     
-    // Dispara no carregamento inicial caso a página já inicie rolada
-    handleScroll();
-    window.addEventListener('scroll', handleScroll);
+    update();
+    window.addEventListener('scroll', handleScroll, { passive: true });
 }
 
 /**
@@ -773,8 +783,8 @@ function initServicesCarousel() {
     
     const originalCount = originalCards.length;
     
-    // Clonando os cards 3 vezes de cada lado para criar uma margem ampla de arraste sem reinicio
-    const repeatCount = 3;
+    // Clonando os cards 2 vezes de cada lado para manter margem ampla de arraste com menos nós no DOM
+    const repeatCount = 2;
     
     // Anexa clones 3 vezes
     for (let r = 0; r < repeatCount; r++) {
@@ -809,10 +819,15 @@ function initServicesCarousel() {
     let velocity = 0;
     let lastX = 0;
     
-    // Cache de variáveis de layout para performance
+    // Cache de variáveis de layout para performance (evita getBoundingClientRect no loop RAF)
     let cardWidth = 0;
     let gap = 0;
     let paddingLeft = 0;
+    let viewportLeft = 0;
+    let viewportWidth = 0;
+    let minTransCached = 0;
+    const maxTransCached = 0;
+    let rafId = null;
     
     // Configurações do Carrossel (calculadas dinamicamente)
     let parallaxStrength = 110; // amplitude do movimento parallax em px
@@ -820,16 +835,22 @@ function initServicesCarousel() {
     const updateLayoutCache = () => {
         const card = track.querySelector('.service-card');
         if (!card) return;
+        const vRect = viewport.getBoundingClientRect();
+        viewportLeft = vRect.left;
+        viewportWidth = vRect.width;
         cardWidth = card.getBoundingClientRect().width;
         const style = window.getComputedStyle(track);
         gap = parseFloat(style.gap) || 0;
         paddingLeft = parseFloat(style.paddingLeft) || 0;
+
+        const trackWidth = track.scrollWidth;
+        minTransCached = trackWidth <= viewportWidth ? 0 : -(trackWidth - viewportWidth);
         
         // Ajusta a força do parallax com base na largura do card para evitar que a imagem saia das bordas
         if (window.innerWidth <= 600) {
-            parallaxStrength = cardWidth * 0.32; // Limita a força do parallax no mobile
+            parallaxStrength = cardWidth * 0.32;
         } else if (window.innerWidth <= 991) {
-            parallaxStrength = cardWidth * 0.35; // Limita no tablet
+            parallaxStrength = cardWidth * 0.35;
         } else {
             parallaxStrength = 110;
         }
@@ -841,17 +862,9 @@ function initServicesCarousel() {
         return (cardWidth + gap) * originalCount;
     };
     
-    // Limites absolutos de arraste
-    const getMinTranslate = () => {
-        const viewportWidth = viewport.offsetWidth;
-        const trackWidth = track.scrollWidth;
-        if (trackWidth <= viewportWidth) return 0;
-        return -(trackWidth - viewportWidth);
-    };
-    
-    const getMaxTranslate = () => {
-        return 0;
-    };
+    // Limites absolutos de arraste (usando cache)
+    const getMinTranslate = () => minTransCached;
+    const getMaxTranslate = () => maxTransCached;
     
     // Posiciona inicialmente no começo do conjunto original de cards (após as 3 repetições iniciais)
     const initialSetWidth = getSetWidth();
@@ -868,14 +881,21 @@ function initServicesCarousel() {
     
     window.addEventListener('mouseup', dragEnd);
     window.addEventListener('touchend', dragEnd);
+    window.addEventListener('blur', dragEnd);
     
     // Redimensionamento da Tela
+    let resizeTimer = null;
     window.addEventListener('resize', () => {
-        updateLayoutCache();
-        const currentSetWidth = getSetWidth();
-        currentTranslate = -currentSetWidth * repeatCount;
-        targetTranslate = currentTranslate;
-        prevTranslate = currentTranslate;
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+            updateLayoutCache();
+            const currentSetWidth = getSetWidth();
+            currentTranslate = -currentSetWidth * repeatCount;
+            targetTranslate = currentTranslate;
+            prevTranslate = currentTranslate;
+            updateTrackPosition();
+            updateParallax();
+        }, 100);
     });
 
     function dragStart(e) {
@@ -890,6 +910,7 @@ function initServicesCarousel() {
         startY = getPositionY(e);
         lastX = startX;
         velocity = 0;
+        startAnimation();
     }
 
     function dragMove(e) {
@@ -981,19 +1002,25 @@ function initServicesCarousel() {
     
     // Atualiza o efeito de Parallax Horizontal das imagens internas e aplica o deslocamento diagonal dos cards
     function updateParallax() {
-        const viewportRect = viewport.getBoundingClientRect();
-        const viewportCenter = viewportRect.left + viewportRect.width / 2;
+        const viewportCenter = viewportLeft + viewportWidth / 2;
+        const halfViewport = viewportWidth / 2 || 1;
+        const stepSize = cardWidth + gap;
+        const diagonalSlope = 0.055;
         
-        cards.forEach((cardEl, index) => {
-            // Posição física exata do card calculada matematicamente baseada no translate do trilho e no índice do card
-            const cardLeft = viewportRect.left + paddingLeft + currentTranslate + index * (cardWidth + gap);
+        for (let index = 0; index < cards.length; index++) {
+            const cardEl = cards[index];
+            const cardLeft = viewportLeft + paddingLeft + currentTranslate + index * stepSize;
             const cardCenter = cardLeft + cardWidth / 2;
+
+            // Pula atualização de cards muito distantes fora da tela para economizar GPU/CPU
+            if (cardLeft + cardWidth < viewportLeft - viewportWidth || cardLeft > viewportLeft + viewportWidth * 2) {
+                continue;
+            }
             
-            // Distância relativa do centro do card ao centro do viewport (-2.0 a 2.0)
-            let relativeDist = (cardCenter - viewportCenter) / (viewportRect.width / 2);
-            relativeDist = Math.max(-2.0, Math.min(2.0, relativeDist));
+            let relativeDist = (cardCenter - viewportCenter) / halfViewport;
+            if (relativeDist < -2.0) relativeDist = -2.0;
+            else if (relativeDist > 2.0) relativeDist = 2.0;
             
-            // Força do deslocamento da imagem (Parallax)
             const parallaxOffset = -relativeDist * parallaxStrength;
             
             const img = cardEl.querySelector('.service-card-img');
@@ -1001,38 +1028,45 @@ function initServicesCarousel() {
                 img.style.transform = `translate3d(${parallaxOffset}px, 0, 0)`;
             }
             
-            // Movimento Diagonal: os cards sobem/descem conforme se movem lateralmente
             const distFromCenter = cardCenter - viewportCenter;
-            // Modificado para 0.055 positivo para que o lado esquerdo seja alto e o direito baixo
-            const diagonalSlope = 0.055; 
             const diagonalY = distFromCenter * diagonalSlope;
-            
-            // Aplica a translação vertical diretamente no card
             cardEl.style.transform = `translate3d(0, ${diagonalY}px, 0)`;
-        });
+        }
     }
     
-    // Loop de Animação Principal (60fps/120fps via RAF)
+    function startAnimation() {
+        if (!rafId) {
+            rafId = requestAnimationFrame(animate);
+        }
+    }
+
+    // Loop de Animação sob demanda (para automaticamente quando o carrossel estabiliza)
     function animate() {
-        const damping = isDragging ? 0.22 : 0.09; // liquid drag ao puxar, glide suave ao soltar
-        currentTranslate += (targetTranslate - currentTranslate) * damping;
+        const damping = isDragging ? 0.24 : 0.1;
+        const diff = targetTranslate - currentTranslate;
+        currentTranslate += diff * damping;
         
-        // Garante limites no LERP
-        const minTrans = getMinTranslate();
-        const maxTrans = getMaxTranslate();
         if (!isDragging) {
-            if (currentTranslate > maxTrans) currentTranslate = maxTrans;
-            if (currentTranslate < minTrans) currentTranslate = minTrans;
+            if (currentTranslate > maxTransCached) currentTranslate = maxTransCached;
+            if (currentTranslate < minTransCached) currentTranslate = minTransCached;
         }
         
         updateTrackPosition();
         updateParallax();
         
-        requestAnimationFrame(animate);
+        if (isDragging || Math.abs(targetTranslate - currentTranslate) > 0.15) {
+            rafId = requestAnimationFrame(animate);
+        } else {
+            currentTranslate = targetTranslate;
+            updateTrackPosition();
+            updateParallax();
+            rafId = null;
+        }
     }
     
-    // Inicia o loop
-    requestAnimationFrame(animate);
+    // Posicionamento inicial único sem loop infinito ocioso
+    updateTrackPosition();
+    updateParallax();
 
     // Cria um IntersectionObserver dedicado para controlar a animação de entrada e saída repetitiva.
     // Sempre que o carrossel entra na tela, ativa as classes de reveal e remove após 2.2s.
@@ -1122,9 +1156,20 @@ function initManifestoParallax() {
         }
     }
     
-    // Inicia ouvintes de scroll e resize
-    window.addEventListener('scroll', handleScroll);
-    window.addEventListener('resize', applyParallax);
+    // Só escuta scroll quando a seção está próxima/visível na tela
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                window.addEventListener('scroll', handleScroll, { passive: true });
+                applyParallax();
+            } else {
+                window.removeEventListener('scroll', handleScroll);
+            }
+        });
+    }, { rootMargin: '100px 0px' });
+
+    observer.observe(manifestoSection);
+    window.addEventListener('resize', applyParallax, { passive: true });
     
     // Executa uma vez no início
     applyParallax();
@@ -1160,11 +1205,17 @@ function initPortfolioSlider() {
         }
     });
 
-    // Função para tratar a posição do arraste e toque
+    // Função para tratar a posição do arraste e toque (usando cache de rect para evitar reflow)
+    let cachedRect = null;
+    function refreshRect() {
+        cachedRect = sliderContainer.getBoundingClientRect();
+    }
+    window.addEventListener('resize', refreshRect, { passive: true });
+
     function handleMove(clientX) {
-        const rect = sliderContainer.getBoundingClientRect();
-        const positionX = clientX - rect.left;
-        let percent = (positionX / rect.width) * 100;
+        if (!cachedRect) refreshRect();
+        const positionX = clientX - cachedRect.left;
+        let percent = (positionX / (cachedRect.width || 1)) * 100;
         
         if (percent < 0) percent = 0;
         if (percent > 100) percent = 100;
@@ -1179,6 +1230,7 @@ function initPortfolioSlider() {
 
     // Eventos de toque diretos para iOS / Android
     sliderContainer.addEventListener('touchstart', (e) => {
+        refreshRect();
         if (e.touches && e.touches[0]) {
             handleMove(e.touches[0].clientX);
         }
@@ -1197,6 +1249,7 @@ function initPortfolioSlider() {
     let isDragging = false;
     
     sliderContainer.addEventListener('mousedown', (e) => {
+        refreshRect();
         isDragging = true;
         handleMove(e.clientX);
     });
@@ -1257,14 +1310,26 @@ function initCareScrollEffect() {
     
     if (!leftCol || cards.length === 0) return;
 
+    let ticking = false;
+
+    const onScroll = () => {
+        if (!ticking) {
+            ticking = true;
+            requestAnimationFrame(() => {
+                handleCareScroll();
+                ticking = false;
+            });
+        }
+    };
+
     // Ativa/desativa o scroll listener dependendo se a seção está visível na tela
     const sectionObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
             if (entry.isIntersecting) {
-                window.addEventListener('scroll', handleCareScroll, { passive: true });
-                handleCareScroll(); // Executa o ajuste inicial
+                window.addEventListener('scroll', onScroll, { passive: true });
+                handleCareScroll();
             } else {
-                window.removeEventListener('scroll', handleCareScroll);
+                window.removeEventListener('scroll', onScroll);
             }
         });
     }, { threshold: 0.05 });
@@ -1276,41 +1341,31 @@ function initCareScrollEffect() {
         if (window.innerWidth > 576) {
             cards.forEach(card => {
                 card.style.opacity = '';
-                card.style.filter = '';
                 card.style.transform = '';
             });
             return;
         }
 
         const leftRect = leftCol.getBoundingClientRect();
-        // O ponto de fade-out começa mais próximo da tag para evitar desfoque no estado inicial
         const fadeStart = leftRect.bottom + 35; 
-        const fadeDistance = 65; // Transição mais rápida e precisa para sumir antes de cobrir o texto
+        const fadeDistance = 65;
 
         cards.forEach(card => {
             const cardRect = card.getBoundingClientRect();
-            
-            // Distância em relação à base do cabeçalho fixado
             const distance = fadeStart - cardRect.top;
 
             if (distance > 0) {
-                // O card está subindo para trás do cabeçalho
-                const ratio = Math.max(0, 1 - (distance / fadeDistance)); // vai de 1 (visível) a 0 (invisível)
-                
+                const ratio = Math.max(0, 1 - (distance / fadeDistance));
                 card.style.opacity = ratio;
-                card.style.filter = `blur(${(1 - ratio) * 8}px)`;
-                card.style.transform = `scale(${0.96 + ratio * 0.04}) translateY(${-12 * (1 - ratio)}px)`;
+                card.style.transform = `scale(${0.96 + ratio * 0.04}) translate3d(0, ${-12 * (1 - ratio)}px, 0)`;
             } else {
-                // Estado normal
                 card.style.opacity = 1;
-                card.style.filter = 'blur(0px)';
-                card.style.transform = 'scale(1) translateY(0px)';
+                card.style.transform = 'scale(1) translate3d(0, 0, 0)';
             }
         });
     }
 
-    // Garante o recálculo imediato do layout se a janela for redimensionada
-    window.addEventListener('resize', handleCareScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
 }
 
 
@@ -1438,26 +1493,14 @@ async function initBookingWidget() {
     const summaryDate = document.getElementById('summary-date');
     const summaryTime = document.getElementById('summary-time');
 
-    // Helper para scroll suave customizado de luxo
-    const smoothScrollToElement = (element, duration = 900, offset = 0) => {
-        const targetPosition = element.getBoundingClientRect().top + window.scrollY - offset;
-        const startPosition = window.scrollY;
-        const distance = targetPosition - startPosition;
-        let startTime = null;
-
-        const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
-
-        const animation = (currentTime) => {
-            if (startTime === null) startTime = currentTime;
-            const timeElapsed = currentTime - startTime;
-            const run = easeOutCubic(Math.min(timeElapsed / duration, 1));
-            window.scrollTo(0, startPosition + distance * run);
-            if (timeElapsed < duration) {
-                requestAnimationFrame(animation);
-            }
-        };
-
-        requestAnimationFrame(animation);
+    // Helper para scroll suave nativo sem conflito com CSS scroll-behavior: smooth
+    const smoothScrollToElement = (element, _duration = 900, offset = 0) => {
+        if (!element) return;
+        const targetPosition = Math.max(0, element.getBoundingClientRect().top + window.scrollY - offset);
+        window.scrollTo({
+            top: targetPosition,
+            behavior: 'smooth'
+        });
     };
 
     const updateStepStyles = () => {

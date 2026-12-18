@@ -55,9 +55,20 @@ function initManifestoParallax() {
         }
     }
     
-    // Inicia ouvintes de scroll e resize
-    window.addEventListener('scroll', handleScroll);
-    window.addEventListener('resize', applyParallax);
+    // Só escuta scroll quando a seção está próxima/visível na tela
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                window.addEventListener('scroll', handleScroll, { passive: true });
+                applyParallax();
+            } else {
+                window.removeEventListener('scroll', handleScroll);
+            }
+        });
+    }, { rootMargin: '100px 0px' });
+
+    observer.observe(manifestoSection);
+    window.addEventListener('resize', applyParallax, { passive: true });
     
     // Executa uma vez no início
     applyParallax();

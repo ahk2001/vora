@@ -17,14 +17,26 @@ function initCareScrollEffect() {
     
     if (!leftCol || cards.length === 0) return;
 
+    let ticking = false;
+
+    const onScroll = () => {
+        if (!ticking) {
+            ticking = true;
+            requestAnimationFrame(() => {
+                handleCareScroll();
+                ticking = false;
+            });
+        }
+    };
+
     // Ativa/desativa o scroll listener dependendo se a seção está visível na tela
     const sectionObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
             if (entry.isIntersecting) {
-                window.addEventListener('scroll', handleCareScroll, { passive: true });
-                handleCareScroll(); // Executa o ajuste inicial
+                window.addEventListener('scroll', onScroll, { passive: true });
+                handleCareScroll();
             } else {
-                window.removeEventListener('scroll', handleCareScroll);
+                window.removeEventListener('scroll', onScroll);
             }
         });
     }, { threshold: 0.05 });
@@ -36,39 +48,29 @@ function initCareScrollEffect() {
         if (window.innerWidth > 576) {
             cards.forEach(card => {
                 card.style.opacity = '';
-                card.style.filter = '';
                 card.style.transform = '';
             });
             return;
         }
 
         const leftRect = leftCol.getBoundingClientRect();
-        // O ponto de fade-out começa mais próximo da tag para evitar desfoque no estado inicial
         const fadeStart = leftRect.bottom + 35; 
-        const fadeDistance = 65; // Transição mais rápida e precisa para sumir antes de cobrir o texto
+        const fadeDistance = 65;
 
         cards.forEach(card => {
             const cardRect = card.getBoundingClientRect();
-            
-            // Distância em relação à base do cabeçalho fixado
             const distance = fadeStart - cardRect.top;
 
             if (distance > 0) {
-                // O card está subindo para trás do cabeçalho
-                const ratio = Math.max(0, 1 - (distance / fadeDistance)); // vai de 1 (visível) a 0 (invisível)
-                
+                const ratio = Math.max(0, 1 - (distance / fadeDistance));
                 card.style.opacity = ratio;
-                card.style.filter = `blur(${(1 - ratio) * 8}px)`;
-                card.style.transform = `scale(${0.96 + ratio * 0.04}) translateY(${-12 * (1 - ratio)}px)`;
+                card.style.transform = `scale(${0.96 + ratio * 0.04}) translate3d(0, ${-12 * (1 - ratio)}px, 0)`;
             } else {
-                // Estado normal
                 card.style.opacity = 1;
-                card.style.filter = 'blur(0px)';
-                card.style.transform = 'scale(1) translateY(0px)';
+                card.style.transform = 'scale(1) translate3d(0, 0, 0)';
             }
         });
     }
 
-    // Garante o recálculo imediato do layout se a janela for redimensionada
-    window.addEventListener('resize', handleCareScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
 }

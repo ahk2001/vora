@@ -1,4 +1,4 @@
-/* Compilado automaticamente em 18/12/2026, 12:28:36 */
+/* Compilado automaticamente em 18/12/2026, 12:32:17 */
 /* design-system / global.css */
 
 :root {
@@ -259,7 +259,9 @@ body.loaded #main-wrapper {
     left: 0;
     width: 100%;
     z-index: 100;
-    transition: var(--transition-luxury);
+    transition: background-color 0.4s cubic-bezier(0.25, 1, 0.5, 1),
+                padding 0.4s cubic-bezier(0.25, 1, 0.5, 1),
+                box-shadow 0.4s cubic-bezier(0.25, 1, 0.5, 1);
     padding: 1.5rem 0;
 }
 
@@ -463,6 +465,8 @@ body.loaded #main-wrapper {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    transform: translateZ(0);
+    will-change: transform;
 }
 
 .video-overlay {
@@ -769,55 +773,47 @@ body.loaded .reveal-hero-delay-2 {
     overflow: visible;
     display: flex;
     flex-direction: column;
-    transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1), 
-                opacity 0.5s cubic-bezier(0.25, 1, 0.5, 1),
-                filter 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+    /* Sem transition em transform para não conflitar com o posicionamento JS a 60fps */
+    transition: opacity 0.4s cubic-bezier(0.25, 1, 0.5, 1);
     will-change: transform, opacity;
     user-select: none;
     -webkit-user-select: none;
 }
 
-/* Estado inicial de revelação para as imagens/cards do carrossel (blur-in + slide-in) */
+/* Estado inicial de revelação para as imagens/cards do carrossel (leve e sem blur pesado) */
 .carousel-container:not(.active) .service-card {
     opacity: 0;
-    filter: blur(15px);
-    transform: translateY(60px);
+    transform: translate3d(0, 40px, 0);
 }
 
 /* Transição de entrada escalonada e suave (apenas até que o carrossel seja totalmente revelado) */
 .carousel-container:not(.revealed).active .service-card {
     opacity: 1;
-    filter: blur(0);
-    transform: translateY(0);
-    transition: opacity 1.4s cubic-bezier(0.25, 1, 0.5, 1),
-                filter 1.4s cubic-bezier(0.25, 1, 0.5, 1),
-                transform 1.4s cubic-bezier(0.25, 1, 0.5, 1);
+    transform: translate3d(0, 0, 0);
+    transition: opacity 0.9s cubic-bezier(0.25, 1, 0.5, 1),
+                transform 0.9s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
-/* Delays escalonados para os cards originais (do 6º ao 10º card no DOM, após os clones iniciais) */
-.carousel-container:not(.revealed).active .service-card:nth-child(6) { transition-delay: 100ms; }
-.carousel-container:not(.revealed).active .service-card:nth-child(7) { transition-delay: 250ms; }
-.carousel-container:not(.revealed).active .service-card:nth-child(8) { transition-delay: 400ms; }
-.carousel-container:not(.revealed).active .service-card:nth-child(9) { transition-delay: 550ms; }
-.carousel-container:not(.revealed).active .service-card:nth-child(10) { transition-delay: 700ms; }
+/* Delays escalonados para os cards originais (após os 10 clones iniciais) */
+.carousel-container:not(.revealed).active .service-card:nth-child(11) { transition-delay: 80ms; }
+.carousel-container:not(.revealed).active .service-card:nth-child(12) { transition-delay: 160ms; }
+.carousel-container:not(.revealed).active .service-card:nth-child(13) { transition-delay: 240ms; }
+.carousel-container:not(.revealed).active .service-card:nth-child(14) { transition-delay: 320ms; }
+.carousel-container:not(.revealed).active .service-card:nth-child(15) { transition-delay: 400ms; }
 
-/* Clones entram sem delay longo para não criar atrasos estranhos se aparecerem nas bordas */
+/* Clones entram sem delay longo */
 .carousel-container:not(.revealed).active .service-card.clone-prepended,
 .carousel-container:not(.revealed).active .service-card.clone-appended {
     opacity: 1;
-    filter: blur(0);
-    transform: translateY(0);
-    transition: opacity 1.4s cubic-bezier(0.25, 1, 0.5, 1),
-                filter 1.4s cubic-bezier(0.25, 1, 0.5, 1),
-                transform 1.4s cubic-bezier(0.25, 1, 0.5, 1);
+    transform: translate3d(0, 0, 0);
+    transition: opacity 0.9s cubic-bezier(0.25, 1, 0.5, 1),
+                transform 0.9s cubic-bezier(0.25, 1, 0.5, 1);
     transition-delay: 0ms;
 }
 
-/* Efeito de Foco Coletivo moderno com :has() */
+/* Efeito de Foco Coletivo moderno com :has() sem blur/transform pesado */
 .carousel-track:has(.service-card:hover) .service-card:not(:hover) {
     opacity: 0.5;
-    filter: blur(0.5px);
-    transform: scale(0.97);
 }
 
 .service-card:hover {
@@ -1357,19 +1353,17 @@ body.loaded .reveal-hero-delay-2 {
 
 /* Card Editorial */
 .care-card {
-    background-color: rgba(255, 255, 255, 0.75);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border: 1px solid rgba(187, 163, 135, 0.12);
+    background-color: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(187, 163, 135, 0.14);
     border-radius: var(--radius-xl);
     padding: 2.2rem;
     display: flex;
     gap: 2rem;
     align-items: flex-start;
-    transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1),
-                box-shadow 0.5s cubic-bezier(0.25, 1, 0.5, 1),
-                border-color 0.5s cubic-bezier(0.25, 1, 0.5, 1),
-                background-color 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+    transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1),
+                box-shadow 0.4s cubic-bezier(0.25, 1, 0.5, 1),
+                border-color 0.4s cubic-bezier(0.25, 1, 0.5, 1),
+                background-color 0.4s cubic-bezier(0.25, 1, 0.5, 1);
     position: relative;
     overflow: hidden;
 }

@@ -15,8 +15,8 @@ function initServicesCarousel() {
     
     const originalCount = originalCards.length;
     
-    // Clonando os cards 3 vezes de cada lado para criar uma margem ampla de arraste sem reinicio
-    const repeatCount = 3;
+    // Clonando os cards 2 vezes de cada lado para manter margem ampla de arraste com menos nós no DOM
+    const repeatCount = 2;
     
     // Anexa clones 3 vezes
     for (let r = 0; r < repeatCount; r++) {
@@ -51,10 +51,15 @@ function initServicesCarousel() {
     let velocity = 0;
     let lastX = 0;
     
-    // Cache de variáveis de layout para performance
+    // Cache de variáveis de layout para performance (evita getBoundingClientRect no loop RAF)
     let cardWidth = 0;
     let gap = 0;
     let paddingLeft = 0;
+    let viewportLeft = 0;
+    let viewportWidth = 0;
+    let minTransCached = 0;
+    const maxTransCached = 0;
+    let rafId = null;
     
     // Configurações do Carrossel (calculadas dinamicamente)
     let parallaxStrength = 110; // amplitude do movimento parallax em px
@@ -62,16 +67,22 @@ function initServicesCarousel() {
     const updateLayoutCache = () => {
         const card = track.querySelector('.service-card');
         if (!card) return;
+        const vRect = viewport.getBoundingClientRect();
+        viewportLeft = vRect.left;
+        viewportWidth = vRect.width;
         cardWidth = card.getBoundingClientRect().width;
         const style = window.getComputedStyle(track);
         gap = parseFloat(style.gap) || 0;
         paddingLeft = parseFloat(style.paddingLeft) || 0;
+
+        const trackWidth = track.scrollWidth;
+        minTransCached = trackWidth <= viewportWidth ? 0 : -(trackWidth - viewportWidth);
         
         // Ajusta a força do parallax com base na largura do card para evitar que a imagem saia das bordas
         if (window.innerWidth <= 600) {
-            parallaxStrength = cardWidth * 0.32; // Limita a força do parallax no mobile
+            parallaxStrength = cardWidth * 0.32;
         } else if (window.innerWidth <= 991) {
-            parallaxStrength = cardWidth * 0.35; // Limita no tablet
+            parallaxStrength = cardWidth * 0.35;
         } else {
             parallaxStrength = 110;
         }
@@ -83,17 +94,9 @@ function initServicesCarousel() {
         return (cardWidth + gap) * originalCount;
     };
     
-    // Limites absolutos de arraste
-    const getMinTranslate = () => {
-        const viewportWidth = viewport.offsetWidth;
-        const trackWidth = track.scrollWidth;
-        if (trackWidth <= viewportWidth) return 0;
-        return -(trackWidth - viewportWidth);
-    };
-    
-    const getMaxTranslate = () => {
-        return 0;
-    };
+    // Limites absolutos de arraste (usando cache)
+    const getMinTranslate = () => minTransCached;
+    const getMaxTranslate = () => maxTransCached;
     
     // Posiciona inicialmente no começo do conjunto original de cards (após as 3 repetições iniciais)
     const initialSetWidth = getSetWidth();
@@ -110,14 +113,21 @@ function initServicesCarousel() {
     
     window.addEventListener('mouseup', dragEnd);
     window.addEventListener('touchend', dragEnd);
+    window.addEventListener('blur', dragEnd);
     
     // Redimensionamento da Tela
+    let resizeTimer = null;
     window.addEventListener('resize', () => {
-        updateLayoutCache();
-        const currentSetWidth = getSetWidth();
-        currentTranslate = -currentSetWidth * repeatCount;
-        targetTranslate = currentTranslate;
-        prevTranslate = currentTranslate;
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+            updateLayoutCache();
+            const currentSetWidth = getSetWidth();
+            currentTranslate = -currentSetWidth * repeatCount;
+            targetTranslate = currentTranslate;
+            prevTranslate = currentTranslate;
+            updateTrackPosition();
+            updateParallax();
+        }, 100);
     });
 
     function dragStart(e) {
@@ -132,6 +142,7 @@ function initServicesCarousel() {
         startY = getPositionY(e);
         lastX = startX;
         velocity = 0;
+        startAnimation();
     }
 
     function dragMove(e) {
@@ -223,19 +234,25 @@ function initServicesCarousel() {
     
     // Atualiza o efeito de Parallax Horizontal das imagens internas e aplica o deslocamento diagonal dos cards
     function updateParallax() {
-        const viewportRect = viewport.getBoundingClientRect();
-        const viewportCenter = viewportRect.left + viewportRect.width / 2;
+        const viewportCenter = viewportLeft + viewportWidth / 2;
+        const halfViewport = viewportWidth / 2 || 1;
+        const stepSize = cardWidth + gap;
+        const diagonalSlope = 0.055;
         
-        cards.forEach((cardEl, index) => {
-            // Posição física exata do card calculada matematicamente baseada no translate do trilho e no índice do card
-            const cardLeft = viewportRect.left + paddingLeft + currentTranslate + index * (cardWidth + gap);
+        for (let index = 0; index < cards.length; index++) {
+            const cardEl = cards[index];
+            const cardLeft = viewportLeft + paddingLeft + currentTranslate + index * stepSize;
             const cardCenter = cardLeft + cardWidth / 2;
+
+            // Pula atualização de cards muito distantes fora da tela para economizar GPU/CPU
+            if (cardLeft + cardWidth < viewportLeft - viewportWidth || cardLeft > viewportLeft + viewportWidth * 2) {
+                continue;
+            }
             
-            // Distância relativa do centro do card ao centro do viewport (-2.0 a 2.0)
-            let relativeDist = (cardCenter - viewportCenter) / (viewportRect.width / 2);
-            relativeDist = Math.max(-2.0, Math.min(2.0, relativeDist));
+            let relativeDist = (cardCenter - viewportCenter) / halfViewport;
+            if (relativeDist < -2.0) relativeDist = -2.0;
+            else if (relativeDist > 2.0) relativeDist = 2.0;
             
-            // Força do deslocamento da imagem (Parallax)
             const parallaxOffset = -relativeDist * parallaxStrength;
             
             const img = cardEl.querySelector('.service-card-img');
@@ -243,38 +260,45 @@ function initServicesCarousel() {
                 img.style.transform = `translate3d(${parallaxOffset}px, 0, 0)`;
             }
             
-            // Movimento Diagonal: os cards sobem/descem conforme se movem lateralmente
             const distFromCenter = cardCenter - viewportCenter;
-            // Modificado para 0.055 positivo para que o lado esquerdo seja alto e o direito baixo
-            const diagonalSlope = 0.055; 
             const diagonalY = distFromCenter * diagonalSlope;
-            
-            // Aplica a translação vertical diretamente no card
             cardEl.style.transform = `translate3d(0, ${diagonalY}px, 0)`;
-        });
+        }
     }
     
-    // Loop de Animação Principal (60fps/120fps via RAF)
+    function startAnimation() {
+        if (!rafId) {
+            rafId = requestAnimationFrame(animate);
+        }
+    }
+
+    // Loop de Animação sob demanda (para automaticamente quando o carrossel estabiliza)
     function animate() {
-        const damping = isDragging ? 0.22 : 0.09; // liquid drag ao puxar, glide suave ao soltar
-        currentTranslate += (targetTranslate - currentTranslate) * damping;
+        const damping = isDragging ? 0.24 : 0.1;
+        const diff = targetTranslate - currentTranslate;
+        currentTranslate += diff * damping;
         
-        // Garante limites no LERP
-        const minTrans = getMinTranslate();
-        const maxTrans = getMaxTranslate();
         if (!isDragging) {
-            if (currentTranslate > maxTrans) currentTranslate = maxTrans;
-            if (currentTranslate < minTrans) currentTranslate = minTrans;
+            if (currentTranslate > maxTransCached) currentTranslate = maxTransCached;
+            if (currentTranslate < minTransCached) currentTranslate = minTransCached;
         }
         
         updateTrackPosition();
         updateParallax();
         
-        requestAnimationFrame(animate);
+        if (isDragging || Math.abs(targetTranslate - currentTranslate) > 0.15) {
+            rafId = requestAnimationFrame(animate);
+        } else {
+            currentTranslate = targetTranslate;
+            updateTrackPosition();
+            updateParallax();
+            rafId = null;
+        }
     }
     
-    // Inicia o loop
-    requestAnimationFrame(animate);
+    // Posicionamento inicial único sem loop infinito ocioso
+    updateTrackPosition();
+    updateParallax();
 
     // Cria um IntersectionObserver dedicado para controlar a animação de entrada e saída repetitiva.
     // Sempre que o carrossel entra na tela, ativa as classes de reveal e remove após 2.2s.

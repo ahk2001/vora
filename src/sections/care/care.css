@@ -110,19 +110,17 @@
 
 /* Card Editorial */
 .care-card {
-    background-color: rgba(255, 255, 255, 0.75);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border: 1px solid rgba(187, 163, 135, 0.12);
+    background-color: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(187, 163, 135, 0.14);
     border-radius: var(--radius-xl);
     padding: 2.2rem;
     display: flex;
     gap: 2rem;
     align-items: flex-start;
-    transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1),
-                box-shadow 0.5s cubic-bezier(0.25, 1, 0.5, 1),
-                border-color 0.5s cubic-bezier(0.25, 1, 0.5, 1),
-                background-color 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+    transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1),
+                box-shadow 0.4s cubic-bezier(0.25, 1, 0.5, 1),
+                border-color 0.4s cubic-bezier(0.25, 1, 0.5, 1),
+                background-color 0.4s cubic-bezier(0.25, 1, 0.5, 1);
     position: relative;
     overflow: hidden;
 }
