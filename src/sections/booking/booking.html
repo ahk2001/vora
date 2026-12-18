@@ -2,15 +2,15 @@
     <div class="container">
         
         <div class="booking-header text-center reveal">
-            <span class="section-subtitle">Reserve Seu Momento</span>
-            <h2 class="section-title">Agende sua experiência</h2>
-            <p class="section-desc">
-                Escolha a técnica ideal, selecione a data e o melhor horário. Seu agendamento será processado instantaneamente.
+            <span class="section-subtitle" data-i18n="booking.subtitle">Reserva Tu Momento</span>
+            <h2 class="section-title" data-i18n="booking.title">Agenda tu experiencia</h2>
+            <p class="section-desc" data-i18n="booking.desc">
+                Elige la técnica ideal, selecciona la fecha y el mejor horario. Tu cita se procesará al instante.
             </p>
             <button type="button" class="btn-view-appointments" id="btn-show-my-bookings" data-magnetic>
                 <span class="btn-text-magnetic" style="display: flex; align-items: center; justify-content: center; gap: 6px;">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                    Meus Agendamentos
+                    <span data-i18n="booking.myBookings">Mis Citas</span>
                 </span>
             </button>
         </div>
@@ -21,44 +21,44 @@
             <!-- MOCK DO WIDGET DE AGENDAMENTO (Design Premium VÖRA) -->
             <div class="booking-widget" id="booking-widget-container">
                 <div class="widget-steps-indicator">
-                    <span class="step active" data-step="1">1. <span class="step-text">Técnica</span></span>
+                    <span class="step active" data-step="1">1. <span class="step-text" data-i18n="booking.step1">Técnica</span></span>
                     <span class="step-divider"></span>
-                    <span class="step" data-step="2">2. <span class="step-text">Profissional</span></span>
+                    <span class="step" data-step="2">2. <span class="step-text" data-i18n="booking.step2">Profesional</span></span>
                     <span class="step-divider"></span>
-                    <span class="step" data-step="3">3. <span class="step-text">Data & Hora</span></span>
+                    <span class="step" data-step="3">3. <span class="step-text" data-i18n="booking.step3">Fecha y Hora</span></span>
                     <span class="step-divider"></span>
-                    <span class="step" data-step="4">4. <span class="step-text">Seus Dados</span></span>
+                    <span class="step" data-step="4">4. <span class="step-text" data-i18n="booking.step4">Tus Datos</span></span>
                 </div>
 
                 <div class="widget-panes">
                     
                     <!-- Painel 1: Escolha da Técnica -->
                     <div class="widget-pane active" id="pane-1">
-                        <h3 class="pane-title">Selecione o Serviço desejado:</h3>
+                        <h3 class="pane-title" data-i18n="booking.pane1.title">Selecciona el servicio deseado:</h3>
                         <div class="technique-options" id="technique-options-container">
-                            <div style="text-align:center; padding:30px; color:rgba(31, 31, 31, 0.5); font-family:var(--font-body); font-size:0.95rem;">
-                                Carregando serviços...
+                            <div style="text-align:center; padding:30px; color:rgba(31, 31, 31, 0.5); font-family:var(--font-body); font-size:0.95rem;" data-i18n="booking.pane1.loading">
+                                Cargando servicios...
                             </div>
                         </div>
                         <div class="pane-actions" style="display: none;">
                             <button type="button" class="btn-primary btn-next-pane" id="btn-pane1-next" data-magnetic disabled>
-                                <span class="btn-text-magnetic">Continuar</span>
+                                <span class="btn-text-magnetic" data-i18n="booking.continue">Continuar</span>
                             </button>
                         </div>
                     </div>
 
                     <!-- Painel 2: Escolha do Profissional (Staff) -->
                     <div class="widget-pane" id="pane-2">
-                        <h3 class="pane-title">Quem vai te atender?</h3>
+                        <h3 class="pane-title" data-i18n="booking.pane2.title">¿Quién te atenderá?</h3>
                         <div class="technique-options" id="staff-options-container">
-                            <div style="text-align:center; padding:30px; color:rgba(31, 31, 31, 0.5); font-family:var(--font-body); font-size:0.95rem;">
-                                Carregando profissionais...
+                            <div style="text-align:center; padding:30px; color:rgba(31, 31, 31, 0.5); font-family:var(--font-body); font-size:0.95rem;" data-i18n="booking.pane2.loading">
+                                Cargando profesionales...
                             </div>
                         </div>
                         <div class="pane-actions justify-between">
-                            <button type="button" class="btn-back-pane">Voltar</button>
+                            <button type="button" class="btn-back-pane" data-i18n="booking.back">Volver</button>
                             <button type="button" class="btn-primary btn-next-pane" id="btn-pane2-next" data-magnetic disabled style="display: none;">
-                                <span class="btn-text-magnetic">Continuar</span>
+                                <span class="btn-text-magnetic" data-i18n="booking.continue">Continuar</span>
                             </button>
                         </div>
                     </div>
@@ -71,11 +71,11 @@
                             <div class="calendar-container">
                                 <div class="calendar-header" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
                                     <button type="button" class="calendar-nav-btn" id="cal-prev" style="background:none; border:none; cursor:pointer; font-family:var(--font-body); font-weight:700; font-size:1.1rem; color:var(--color-text); padding:0 15px; transition: opacity 0.2s;">&lt;</button>
-                                    <span class="calendar-month" id="calendar-month-year">Carregando...</span>
+                                    <span class="calendar-month" id="calendar-month-year">...</span>
                                     <button type="button" class="calendar-nav-btn" id="cal-next" style="background:none; border:none; cursor:pointer; font-family:var(--font-body); font-weight:700; font-size:1.1rem; color:var(--color-text); padding:0 15px; transition: opacity 0.2s;">&gt;</button>
                                 </div>
-                                <div class="calendar-days-header">
-                                    <span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span>
+                                <div class="calendar-days-header" id="calendar-days-header">
+                                    <span>Dom</span><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span>
                                 </div>
                                 <div class="calendar-dates-grid" id="calendar-dates-grid">
                                     <!-- Preenchido dinamicamente -->
@@ -84,7 +84,7 @@
 
                             <!-- Horários Disponíveis -->
                             <div class="timeslots-container">
-                                <h4 class="pane-subtitle" id="timeslots-header">Selecione uma data</h4>
+                                <h4 class="pane-subtitle" id="timeslots-header" data-i18n="booking.selectDate">Selecciona una fecha</h4>
                                 <div class="timeslots-grid" id="timeslots-grid">
                                     <!-- Preenchido dinamicamente -->
                                 </div>
@@ -92,9 +92,9 @@
 
                         </div>
                         <div class="pane-actions justify-between">
-                            <button type="button" class="btn-back-pane">Voltar</button>
+                            <button type="button" class="btn-back-pane" data-i18n="booking.back">Volver</button>
                             <button type="button" class="btn-primary btn-next-pane" id="btn-pane3-next" data-magnetic disabled style="display: none;">
-                                <span class="btn-text-magnetic">Continuar</span>
+                                <span class="btn-text-magnetic" data-i18n="booking.continue">Continuar</span>
                             </button>
                         </div>
                     </div>
@@ -103,39 +103,39 @@
                     <div class="widget-pane" id="pane-4">
                         <form class="booking-data-form" id="booking-form">
                             <div class="form-group">
-                                <label for="client-name">Nome Completo</label>
+                                <label for="client-name" data-i18n="booking.form.nameLabel">Nombre Completo</label>
                                 <div class="input-wrapper">
-                                    <input type="text" id="client-name" required placeholder="Digite seu nome completo">
+                                    <input type="text" id="client-name" required placeholder="Escribe tu nombre completo" data-i18n-placeholder="booking.form.namePlaceholder">
                                     <span class="input-status-icon">✓</span>
                                 </div>
-                                <span class="error-message" style="display: none; color: #ff6b6b; font-size: 0.8rem; margin-top: 0.25rem;">Por favor, digite seu nome completo (mínimo nome e sobrenome).</span>
+                                <span class="error-message" style="display: none; color: #ff6b6b; font-size: 0.8rem; margin-top: 0.25rem;" data-i18n="booking.form.nameError">Por favor, escribe tu nombre completo (nombre y apellido).</span>
                             </div>
                             
                             <div class="form-group">
-                                <label for="client-whatsapp">WhatsApp / Celular</label>
+                                <label for="client-whatsapp" data-i18n="booking.form.whatsappLabel">WhatsApp / Teléfono</label>
                                 <div class="input-wrapper">
-                                    <input type="tel" id="client-whatsapp" required placeholder="(11) 99999-9999">
+                                    <input type="tel" id="client-whatsapp" required placeholder="(11) 99999-9999" data-i18n-placeholder="booking.form.whatsappPlaceholder">
                                     <span class="input-status-icon">✓</span>
                                 </div>
-                                <span class="error-message" style="display: none; color: #ff6b6b; font-size: 0.8rem; margin-top: 0.25rem;">Por favor, digite um WhatsApp válido (DDD + número).</span>
+                                <span class="error-message" style="display: none; color: #ff6b6b; font-size: 0.8rem; margin-top: 0.25rem;" data-i18n="booking.form.whatsappError">Por favor, escribe un WhatsApp válido (código de área + número).</span>
                             </div>
 
                             <div class="form-group">
-                                <label for="client-email">E-mail</label>
+                                <label for="client-email" data-i18n="booking.form.emailLabel">Correo electrónico</label>
                                 <div class="input-wrapper">
-                                    <input type="email" id="client-email" required placeholder="seu@email.com">
+                                    <input type="email" id="client-email" required placeholder="tu@email.com" data-i18n-placeholder="booking.form.emailPlaceholder">
                                     <span class="input-status-icon">✓</span>
                                 </div>
-                                <span class="error-message" style="display: none; color: #ff6b6b; font-size: 0.8rem; margin-top: 0.25rem;">Por favor, insira um e-mail válido.</span>
+                                <span class="error-message" style="display: none; color: #ff6b6b; font-size: 0.8rem; margin-top: 0.25rem;" data-i18n="booking.form.emailError">Por favor, introduce un correo electrónico válido.</span>
                             </div>
 
                             <!-- Contêiner do Cloudflare Turnstile para segurança da API da Slotty -->
                             <div id="cf-turnstile-container" style="display: flex; justify-content: center; margin-top: 1rem; min-height: 65px;"></div>
                         </form>
                         <div class="pane-actions justify-between">
-                            <button type="button" class="btn-back-pane">Voltar</button>
+                            <button type="button" class="btn-back-pane" data-i18n="booking.back">Volver</button>
                             <button type="button" class="btn-primary btn-submit-booking" id="btn-finish-booking" data-magnetic disabled>
-                                <span class="btn-text-magnetic">Finalizar Agendamento</span>
+                                <span class="btn-text-magnetic" data-i18n="booking.form.submit">Confirmar Cita</span>
                             </button>
                         </div>
                     </div>
@@ -156,26 +156,26 @@
                     <path class="success-checkmark-check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
                 </svg>
             </div>
-            <h3 class="modal-title">Agendamento Confirmado!</h3>
-            <p class="modal-desc">
-                Seu horário foi reservado com sucesso no estúdio VÖRA. Enviamos os detalhes de confirmação para o seu WhatsApp.
+            <h3 class="modal-title" data-i18n="booking.success.title">¡Cita Confirmada!</h3>
+            <p class="modal-desc" data-i18n="booking.success.desc">
+                Tu cita ha sido reservada con éxito en el estudio VÖRA. Enviamos los detalles de confirmación a tu WhatsApp.
             </p>
             <div class="modal-summary-card">
                 <div class="summary-row">
-                    <span class="summary-label">Técnica:</span>
+                    <span class="summary-label" data-i18n="booking.success.technique">Técnica:</span>
                     <span class="summary-value" id="summary-technique">Volume Brasileiro</span>
                 </div>
                 <div class="summary-row">
-                    <span class="summary-label">Data:</span>
+                    <span class="summary-label" data-i18n="booking.success.date">Fecha:</span>
                     <span class="summary-value" id="summary-date">Terça-feira, 09 de Junho</span>
                 </div>
                 <div class="summary-row">
-                    <span class="summary-label">Horário:</span>
+                    <span class="summary-label" data-i18n="booking.success.time">Horario:</span>
                     <span class="summary-value" id="summary-time">11:00</span>
                 </div>
             </div>
             <button type="button" class="btn-primary btn-close-modal" id="btn-close-success-modal" data-magnetic>
-                <span class="btn-text-magnetic">Entendido</span>
+                <span class="btn-text-magnetic" data-i18n="booking.success.btn">Entendido</span>
             </button>
         </div>
     </div>
@@ -183,35 +183,35 @@
     <!-- MODAL DE MEUS AGENDAMENTOS -->
     <div class="booking-modal-overlay" id="my-bookings-modal">
         <div class="booking-modal my-bookings-modal-content">
-            <button type="button" class="btn-close-modal-x" id="btn-close-bookings-modal" aria-label="Fechar">&times;</button>
-            <h3 class="modal-title">Meus Agendamentos</h3>
-            <p class="modal-desc" style="margin-bottom: 1.5rem;">
-                Consulte seus horários marcados informando seu E-mail.
+            <button type="button" class="btn-close-modal-x" id="btn-close-bookings-modal" aria-label="Cerrar" data-i18n-aria="footer.closeAria">&times;</button>
+            <h3 class="modal-title" data-i18n="booking.search.title">Mis Citas</h3>
+            <p class="modal-desc" style="margin-bottom: 1.5rem;" data-i18n="booking.search.desc">
+                Consulta tus citas reservadas ingresando tu correo electrónico.
             </p>
             
             <form class="booking-search-form" id="booking-search-form" onsubmit="return false;">
                 <div class="form-group">
                     <div class="input-wrapper">
-                        <input type="email" id="search-identifier" required placeholder="seu@email.com">
+                        <input type="email" id="search-identifier" required placeholder="tu@email.com" data-i18n-placeholder="booking.search.placeholder">
                         <span class="input-status-icon">✓</span>
                     </div>
                 </div>
                 <button type="button" class="btn-primary" id="btn-submit-search" data-magnetic style="width: 100%; margin-top: 1rem; padding: 0.9rem;">
-                    <span class="btn-text-magnetic">Buscar Agendamentos</span>
+                    <span class="btn-text-magnetic" data-i18n="booking.search.btn">Buscar Citas</span>
                 </button>
             </form>
 
             <!-- Botão para voltar a buscar -->
             <div id="search-reset-container" style="display: none; text-align: center; margin-top: 1rem;">
                 <button type="button" class="btn-primary" id="btn-reset-search" data-magnetic style="padding: 0.6rem 1.2rem; font-size: 0.85rem; width: auto; margin: 0 auto;">
-                    <span class="btn-text-magnetic">Voltar e Buscar Novamente</span>
+                    <span class="btn-text-magnetic" data-i18n="booking.search.reset">Volver y Buscar de Nuevo</span>
                 </button>
             </div>
 
             <!-- Loader -->
             <div id="search-loader" style="display: none; padding: 2rem 0; text-align: center;">
                 <div style="display:inline-block; width:30px; height:30px; border:3px solid rgba(187,163,135,0.2); border-top-color:var(--color-primary); border-radius:50%; animation:spin 0.8s linear infinite;"></div>
-                <p style="margin-top: 0.8rem; font-size: 0.85rem; color: rgba(31, 31, 31, 0.5); font-family: var(--font-body);">Buscando seus agendamentos...</p>
+                <p style="margin-top: 0.8rem; font-size: 0.85rem; color: rgba(31, 31, 31, 0.5); font-family: var(--font-body);" data-i18n="booking.search.loading">Buscando tus citas...</p>
             </div>
 
             <!-- Lista de Resultados -->

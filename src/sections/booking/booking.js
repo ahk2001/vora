@@ -276,12 +276,12 @@ async function initBookingWidget() {
             .order('name', { ascending: true });
 
         if (servicesError) {
-            container.innerHTML = '<div style="text-align:center; padding:30px; color:#ff6b6b;">Erro ao carregar serviços.</div>';
+            container.innerHTML = `<div style="text-align:center; padding:30px; color:#ff6b6b;">${window.voraT('booking.pane1.error')}</div>`;
             return;
         }
 
         if (!services || services.length === 0) {
-            container.innerHTML = '<div style="text-align:center; padding:30px; color:rgba(31, 31, 31, 0.5);">Nenhum serviço disponível no momento.</div>';
+            container.innerHTML = `<div style="text-align:center; padding:30px; color:rgba(31, 31, 31, 0.5);">${window.voraT('booking.pane1.empty')}</div>`;
             return;
         }
 
@@ -337,7 +337,7 @@ async function initBookingWidget() {
         const container = document.getElementById('staff-options-container');
         if (!container) return;
 
-        container.innerHTML = '<div style="text-align:center; padding:30px; color:rgba(31, 31, 31, 0.5); font-family:var(--font-body); font-size:0.95rem;">Carregando profissionais...</div>';
+        container.innerHTML = `<div style="text-align:center; padding:30px; color:rgba(31, 31, 31, 0.5); font-family:var(--font-body); font-size:0.95rem;">${window.voraT('booking.pane2.loading')}</div>`;
 
         try {
             // Buscar profissionais vinculadas ao serviço selecionado
@@ -354,7 +354,7 @@ async function initBookingWidget() {
                 .filter(s => s && s.is_active && !s.deleted_at);
 
             if (state.activeStaffList.length === 0) {
-                container.innerHTML = '<div style="text-align:center; padding:30px; color:rgba(31, 31, 31, 0.5);">Nenhum profissional qualificado para este serviço.</div>';
+                container.innerHTML = `<div style="text-align:center; padding:30px; color:rgba(31, 31, 31, 0.5);">${window.voraT('booking.pane2.empty')}</div>`;
                 return;
             }
 
@@ -375,7 +375,7 @@ async function initBookingWidget() {
                     ${avatarHtml}
                     <div class="option-info">
                         <span class="option-name">${escapeHTML(stf.name)}</span>
-                        <span class="option-meta">Profissional Especialista</span>
+                        <span class="option-meta" data-i18n="booking.staffRole">${window.voraT('booking.staffRole')}</span>
                     </div>
                 `;
 
@@ -405,7 +405,7 @@ async function initBookingWidget() {
 
         } catch (err) {
             console.error(err);
-            container.innerHTML = '<div style="text-align:center; padding:30px; color:#ff6b6b;">Erro ao carregar equipe.</div>';
+            container.innerHTML = `<div style="text-align:center; padding:30px; color:#ff6b6b;">${window.voraT('booking.pane2.error')}</div>`;
         }
     }
 
@@ -413,11 +413,17 @@ async function initBookingWidget() {
     function renderCalendar() {
         const grid = document.getElementById('calendar-dates-grid');
         const monthYearSpan = document.getElementById('calendar-month-year');
+        const daysHeader = document.getElementById('calendar-days-header');
         if (!grid || !monthYearSpan) return;
+
+        if (daysHeader && window.VORA_I18N) {
+            const shortDays = window.VORA_I18N.getArray('daysShort');
+            daysHeader.innerHTML = shortDays.map(d => `<span>${d}</span>`).join('');
+        }
 
         const month = state.viewDate.getMonth();
         const year = state.viewDate.getFullYear();
-        const monthNames = [
+        const monthNames = window.VORA_I18N ? window.VORA_I18N.getArray('months') : [
             "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
             "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
         ];
@@ -481,21 +487,27 @@ async function initBookingWidget() {
         renderCalendar();
     };
 
+    function updateSelectedDateHeader() {
+        const slotHeader = document.getElementById('timeslots-header');
+        if (!slotHeader) return;
+        if (!state.selectedDate) {
+            slotHeader.textContent = window.voraT('booking.selectDate');
+            return;
+        }
+        const dateObj = new Date(`${state.selectedDate}T00:00:00`);
+        const dayNames = window.VORA_I18N ? window.VORA_I18N.getArray('daysLong') : ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+        const dayName = dayNames[dateObj.getDay()];
+        const formattedDate = state.selectedDate.split('-').reverse().slice(0, 2).join('/');
+        slotHeader.textContent = window.voraT('booking.availableSlots', { day: dayName, date: formattedDate });
+    }
+
     async function selectDate(dStr) {
         state.selectedDate = dStr;
         state.selectedSlot = '';
         state.finalStaffId = null;
         btnPane3Next.disabled = true;
 
-        const dateObj = new Date(`${dStr}T00:00:00`);
-        const dayNames = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
-        const dayName = dayNames[dateObj.getDay()];
-        const formattedDate = dStr.split('-').reverse().slice(0, 2).join('/');
-
-        const slotHeader = document.getElementById('timeslots-header');
-        if (slotHeader) {
-            slotHeader.textContent = `Horários Disponíveis (${dayName}, ${formattedDate}):`;
-        }
+        updateSelectedDateHeader();
 
         await updateAvailableSlots();
     }
@@ -506,7 +518,7 @@ async function initBookingWidget() {
         if (!grid) return;
 
         if (!state.selectedDate || !state.selectedService || !state.selectedStaffId) {
-            grid.innerHTML = '<div style="text-align:center; padding:20px; color:rgba(31, 31, 31, 0.4);">Selecione uma data no calendário</div>';
+            grid.innerHTML = `<div style="text-align:center; padding:20px; color:rgba(31, 31, 31, 0.4);">${window.voraT('booking.selectDateCalendar')}</div>`;
             return;
         }
 
@@ -521,7 +533,7 @@ async function initBookingWidget() {
             const staffToQuery = state.activeStaffList.filter(s => s.id === state.selectedStaffId);
 
             if (staffToQuery.length === 0) {
-                grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:20px; color:rgba(31, 31, 31, 0.5);">Profissional não disponível.</div>';
+                grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:20px; color:rgba(31, 31, 31, 0.5);">${window.voraT('booking.staffUnavailable')}</div>`;
                 return;
             }
 
@@ -534,7 +546,7 @@ async function initBookingWidget() {
                 .single();
 
             if (bhError || !bh || bh.is_closed) {
-                grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:20px; color:var(--color-primary);">O estabelecimento está fechado neste dia.</div>';
+                grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:20px; color:var(--color-primary);">${window.voraT('booking.closedDay')}</div>`;
                 return;
             }
 
@@ -616,9 +628,9 @@ async function initBookingWidget() {
 
             grid.innerHTML = '';
             if (isStaffClosed) {
-                grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:20px; color:var(--color-primary);">O profissional selecionado não trabalha nesse dia.</div>';
+                grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:20px; color:var(--color-primary);">${window.voraT('booking.staffClosedDay')}</div>`;
             } else if (availableSlots.length === 0) {
-                grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:20px; color:rgba(31, 31, 31, 0.5);">Nenhum horário livre para este dia.</div>';
+                grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:20px; color:rgba(31, 31, 31, 0.5);">${window.voraT('booking.noSlots')}</div>`;
             } else {
                 availableSlots.forEach(slot => {
                     const btn = document.createElement('button');
@@ -649,7 +661,7 @@ async function initBookingWidget() {
 
         } catch (e) {
             console.error(e);
-            grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:20px; color:#ff6b6b;">Erro ao carregar horários.</div>';
+            grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:20px; color:#ff6b6b;">${window.voraT('booking.slotsError')}</div>`;
         }
     }
 
@@ -765,13 +777,13 @@ async function initBookingWidget() {
             const isWhatsappVal = validateField(whatsappInput);
             const isEmailVal = validateField(emailInput);
             if (!isNameVal || !isWhatsappVal || !isEmailVal || !state.turnstileToken) {
-                alert("Por favor, preencha todas as informações de forma correta.");
+                alert(window.voraT('booking.form.alertInvalid'));
                 return;
             }
 
             const origText = submitBtn.innerHTML;
             submitBtn.disabled = true;
-            submitBtn.innerHTML = '<span class="btn-text-magnetic">Processando...</span>';
+            submitBtn.innerHTML = `<span class="btn-text-magnetic">${window.voraT('booking.form.processing')}</span>`;
 
             try {
                 const startISO = convertToISOInTimezone(state.selectedDate, state.selectedSlot, timezone);
@@ -814,12 +826,15 @@ async function initBookingWidget() {
                 if (summaryTechnique) summaryTechnique.textContent = state.selectedService.name;
                 
                 const dateObj = new Date(`${state.selectedDate}T00:00:00`);
-                const dayNames = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
-                const monthNames = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+                const dayNames = window.VORA_I18N ? window.VORA_I18N.getArray('daysLong') : ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
+                const monthNames = window.VORA_I18N ? window.VORA_I18N.getArray('months') : ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
                 const dayNum = dateObj.getDate();
                 const monthName = monthNames[dateObj.getMonth()];
                 if (summaryDate) {
-                    summaryDate.textContent = `${dayNames[dateObj.getDay()]}, ${dayNum.toString().padStart(2, '0')} de ${monthName}`;
+                    const ofWord = window.voraT('booking.dateOf');
+                    summaryDate.textContent = ofWord
+                        ? `${dayNames[dateObj.getDay()]}, ${dayNum.toString().padStart(2, '0')} ${ofWord} ${monthName}`
+                        : `${dayNames[dateObj.getDay()]}, ${monthName} ${dayNum.toString().padStart(2, '0')}`;
                 }
                 
                 if (summaryTime) summaryTime.textContent = state.selectedSlot;
@@ -831,7 +846,7 @@ async function initBookingWidget() {
 
             } catch (err) {
                 console.error("Falha ao salvar agendamento:", err);
-                alert(`Não foi possível concluir a reserva: ${err.message || 'Erro inesperado'}. Por favor, tente novamente.`);
+                alert(window.voraT('booking.form.alertError', { msg: err.message || 'Erro' }));
             } finally {
                 submitBtn.innerHTML = origText;
                 submitBtn.disabled = false;
@@ -965,13 +980,13 @@ async function initBookingWidget() {
         const handleSearch = async () => {
             const val = searchInput.value.trim();
             if (!val) {
-                alert("Por favor, digite seu E-mail.");
+                alert(window.voraT('booking.search.alertEmpty'));
                 return;
             }
 
             const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
             if (!emailRegex.test(val)) {
-                alert("Por favor, digite um e-mail válido.");
+                alert(window.voraT('booking.search.alertInvalid'));
                 return;
             }
 
@@ -1011,14 +1026,14 @@ async function initBookingWidget() {
                 if (myBookingsList) {
                     myBookingsList.style.display = 'block';
                     if (!appointments || appointments.length === 0) {
-                        myBookingsList.innerHTML = '<div class="no-bookings-message" style="text-align: center; color: rgba(31,31,31,0.5); font-family: var(--font-body); padding: 1rem 0;">Nenhum agendamento encontrado para os dados informados.</div>';
+                        myBookingsList.innerHTML = `<div class="no-bookings-message" style="text-align: center; color: rgba(31,31,31,0.5); font-family: var(--font-body); padding: 1rem 0;">${window.voraT('booking.search.empty')}</div>`;
                     } else {
                         appointments.forEach(app => {
                             const dateObj = new Date(app.start_time);
                             
                             // Formatação no fuso horário do estúdio ou local
-                            const dayNames = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
-                            const monthNames = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+                            const dayNames = window.VORA_I18N ? window.VORA_I18N.getArray('daysLong') : ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
+                            const monthNames = window.VORA_I18N ? window.VORA_I18N.getArray('months') : ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
                             
                             const dayName = dayNames[dateObj.getDay()];
                             const dayNum = dateObj.getDate().toString().padStart(2, '0');
@@ -1026,19 +1041,23 @@ async function initBookingWidget() {
                             const hours = dateObj.getHours().toString().padStart(2, '0');
                             const minutes = dateObj.getMinutes().toString().padStart(2, '0');
                             
-                            const formattedDate = `${dayName}, ${dayNum} de ${monthName} às ${hours}:${minutes}`;
+                            const ofWord = window.voraT('booking.dateOf');
+                            const atWord = window.voraT('booking.dateAt');
+                            const formattedDate = ofWord
+                                ? `${dayName}, ${dayNum} ${ofWord} ${monthName} ${atWord} ${hours}:${minutes}`
+                                : `${dayName}, ${monthName} ${dayNum} ${atWord} ${hours}:${minutes}`;
 
-                            const svcName = app.appointment_services?.[0]?.service?.name || 'Serviço Especial';
-                            const staffName = app.staff?.name || 'Qualquer Profissional';
+                            const svcName = app.appointment_services?.[0]?.service?.name || window.voraT('booking.search.defaultSvc');
+                            const staffName = app.staff?.name || window.voraT('booking.search.defaultStaff');
                             
                             let statusClass = 'status-pending';
-                            let statusText = 'Pendente';
+                            let statusText = window.voraT('booking.status.pending');
                             if (app.status === 'confirmed') {
                                 statusClass = 'status-confirmed';
-                                statusText = 'Confirmado';
+                                statusText = window.voraT('booking.status.confirmed');
                             } else if (app.status === 'cancelled') {
                                 statusClass = 'status-cancelled';
-                                statusText = 'Cancelado';
+                                statusText = window.voraT('booking.status.cancelled');
                             }
 
                             const card = document.createElement('div');
@@ -1055,7 +1074,7 @@ async function initBookingWidget() {
                                     </div>
                                     <div class="booking-item-detail-row">
                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-                                        <span>Profissional: ${escapeHTML(staffName)}</span>
+                                        <span>${window.voraT('booking.search.staffPrefix')} ${escapeHTML(staffName)}</span>
                                     </div>
                                 </div>
                             `;
@@ -1069,7 +1088,7 @@ async function initBookingWidget() {
                 if (searchResetContainer) searchResetContainer.style.display = 'block';
                 if (myBookingsList) {
                     myBookingsList.style.display = 'block';
-                    myBookingsList.innerHTML = '<div style="text-align:center; padding:20px; color:#ff6b6b;">Não foi possível buscar os agendamentos. Tente novamente mais tarde.</div>';
+                    myBookingsList.innerHTML = `<div style="text-align:center; padding:20px; color:#ff6b6b;">${window.voraT('booking.search.error')}</div>`;
                 }
             } finally {
                 submitSearchBtn.disabled = false;
@@ -1083,4 +1102,10 @@ async function initBookingWidget() {
             }
         });
     }
+
+    // Reage à mudança de idioma para atualizar calendário e textos dinâmicos
+    window.addEventListener('vora:langchange', () => {
+        renderCalendar();
+        updateSelectedDateHeader();
+    });
 }

@@ -38,8 +38,14 @@ function compile() {
     }
     
     // 3. Compilar JS
+    let i18nJsPath = path.join(SRC_DIR, 'js', 'i18n.js');
     let globalJsPath = path.join(SRC_DIR, 'js', 'global.js');
     let jsContent = `/* Compilado automaticamente em ${new Date().toLocaleString()} */\n`;
+    if (fs.existsSync(i18nJsPath)) {
+        jsContent += fs.readFileSync(i18nJsPath, 'utf8') + '\n';
+    } else {
+        console.warn('Aviso: src/js/i18n.js não encontrado.');
+    }
     if (fs.existsSync(globalJsPath)) {
         jsContent += fs.readFileSync(globalJsPath, 'utf8') + '\n';
     } else {
