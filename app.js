@@ -1,4 +1,4 @@
-/* Compilado automaticamente em 18/12/2026, 12:32:18 */
+/* Compilado automaticamente em 18/12/2026, 12:33:39 */
 // js/i18n.js
 
 (function () {
